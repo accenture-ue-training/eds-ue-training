@@ -51,7 +51,7 @@ export default function decorate(block) {
       /* If a paragraph starts with '*', add a special CSS class. */
       p.classList.add('terms-and-conditions');
     }
-  }); 
+  });
 
   // Add event listeners to the block
   addEventListeners(block);
