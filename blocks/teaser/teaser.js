@@ -8,13 +8,12 @@
  * @param {HTMLElement} block represents the block's' DOM tree
  */
 function addEventListeners(block) {
-  block.querySelector('.button').addEventListener('mouseover', () => {
-    block.querySelector('.image').classList.add('zoom');
-  });
+  const button = block.querySelector('.button');
+  const image = block.querySelector('.image');
+  if (!button || !image) return;
 
-  block.querySelector('.button').addEventListener('mouseout', () => {
-    block.querySelector('.image').classList.remove('zoom');
-  });
+  button.addEventListener('mouseover', () => image.classList.add('zoom'));
+  button.addEventListener('mouseout', () => image.classList.remove('zoom'));
 }
 
 /**
@@ -31,16 +30,16 @@ export default function decorate(block) {
   // If needed we could also add ARIA roles and attributes, or add/remove/move DOM elements.
 
   // Add a class to the first picture element to target it with CSS
-  block.querySelector('picture').classList.add('image-wrapper');
+  block.querySelector('picture')?.classList.add('image-wrapper');
 
   // Use previously applied classes to target new elements
-  block.querySelector('.image-wrapper img').classList.add('image');
+  block.querySelector('.image-wrapper img')?.classList.add('image');
 
   // Mark the second/last div as the content area (white, bottom aligned box w/ text and cta)
-  block.querySelector(':scope > div:last-child').classList.add('content');
+  block.querySelector(':scope > div:last-child')?.classList.add('content');
 
   // Mark the first H1-H6 as a title
-  block.querySelector('h1,h2,h3,h4,h5,h6').classList.add('title');
+  block.querySelector('h1,h2,h3,h4,h5,h6')?.classList.add('title');
 
   // Process each paragraph and mark it as text or terms-and-conditions
   block.querySelectorAll('p').forEach((p) => {
