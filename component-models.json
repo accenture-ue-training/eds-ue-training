@@ -216,6 +216,29 @@
     ]
   },
   {
+    "id": "product-listing",
+    "fields": [
+      {
+        "component": "aem-content",
+        "name": "source",
+        "label": "Spreadsheet",
+        "valueType": "string"
+      },
+      {
+        "component": "text",
+        "name": "category",
+        "label": "Pre-filter by category (optional)",
+        "valueType": "string"
+      },
+      {
+        "component": "number",
+        "name": "limit",
+        "label": "Max items (optional)",
+        "valueType": "number"
+      }
+    ]
+  },
+  {
     "id": "teaser",
     "fields": [
       {
