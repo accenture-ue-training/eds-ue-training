@@ -7,7 +7,7 @@ const MAX_ROWS = 1000;
 const SEARCH_DEBOUNCE_MS = 250;
 const DEFAULT_SORT = 'title-asc';
 
-// Case-insensitive, numeric-aware comparison (avoids "lowercase sorts last" surprises)
+// Case-insensitive, numeric-aware comparison
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 const SORTS = [
@@ -82,8 +82,15 @@ async function fetchRows(url) {
 }
 
 function buildPlaceholder(title) {
-  return el('span', { class: 'product-listing-placeholder', 'aria-hidden': 'true' },
-    title.charAt(0).toUpperCase());
+  const props = { class: 'product-listing-placeholder', 'aria-hidden': 'true' };
+  const letter = title.charAt(0).toUpperCase();
+  return el('span', props, letter);
+}
+
+function buildLink(item) {
+  const hint = el('span', { class: 'sr-only' }, ` about ${item.title}`);
+  const props = { class: 'product-listing-link', href: item.link };
+  return el('a', props, 'Learn more', hint);
 }
 
 function buildCard(item) {
@@ -102,10 +109,7 @@ function buildCard(item) {
   if (item.category) body.append(el('span', { class: 'product-listing-badge' }, item.category));
   body.append(el('h3', {}, item.title));
   if (item.description) body.append(el('p', {}, item.description));
-  if (/^(https?:\/\/|\/)/i.test(item.link)) {
-    body.append(el('a', { class: 'product-listing-link', href: item.link },
-      'Learn more', el('span', { class: 'sr-only' }, ` about ${item.title}`)));
-  }
+  if (/^(https?:\/\/|\/)/i.test(item.link)) body.append(buildLink(item));
   return el('li', { class: 'product-listing-card' }, media, body);
 }
 
@@ -122,42 +126,43 @@ function getPageNumbers(current, total) {
   return out;
 }
 
-function buildPageButton(label, page, { current = false, disabled = false, aria } = {}) {
-  const btn = el('button', {
+function buildPageButton(label, page, opts = {}) {
+  const { current = false, disabled = false, aria } = opts;
+  const props = {
     type: 'button',
     class: `product-listing-page${current ? ' is-current' : ''}`,
     'data-page': page,
     'aria-label': aria,
     'aria-current': current ? 'page' : undefined,
-  }, label);
+  };
+  const btn = el('button', props, label);
   btn.disabled = disabled;
   return btn;
 }
 
 function buildPagination(current, total) {
-  const nodes = [buildPageButton('Previous', current - 1, {
-    disabled: current === 1, aria: 'Previous page',
-  })];
+  const nodes = [];
+  const prevOpts = { disabled: current === 1, aria: 'Previous page' };
+  nodes.push(buildPageButton('Previous', current - 1, prevOpts));
   getPageNumbers(current, total).forEach((n) => {
     if (n === '…') {
       nodes.push(el('span', { class: 'product-listing-ellipsis', 'aria-hidden': 'true' }, n));
     } else {
-      nodes.push(buildPageButton(String(n), n, { current: n === current, aria: `Page ${n}` }));
+      const opts = { current: n === current, aria: `Page ${n}` };
+      nodes.push(buildPageButton(String(n), n, opts));
     }
   });
-  nodes.push(buildPageButton('Next', current + 1, {
-    disabled: current === total, aria: 'Next page',
-  }));
+  const nextOpts = { disabled: current === total, aria: 'Next page' };
+  nodes.push(buildPageButton('Next', current + 1, nextOpts));
   return nodes;
 }
 
 function buildSelect(id, label, options) {
   const select = el('select', { id });
-  options.forEach(({ value, text }) => select.append(el('option', { value }, text)));
-  return {
-    select,
-    wrapper: el('div', { class: 'product-listing-field' }, el('label', { for: id }, label), select),
-  };
+  options.forEach((opt) => select.append(el('option', { value: opt.value }, opt.text)));
+  const labelEl = el('label', { for: id }, label);
+  const wrapper = el('div', { class: 'product-listing-field' }, labelEl, select);
+  return { select, wrapper };
 }
 
 export default async function decorate(block) {
@@ -165,7 +170,8 @@ export default async function decorate(block) {
   block.textContent = '';
 
   if (!config.source) {
-    block.append(el('p', { class: 'product-listing-message' }, 'Select a spreadsheet to list products.'));
+    const msg = 'Select a spreadsheet to list products.';
+    block.append(el('p', { class: 'product-listing-message' }, msg));
     return;
   }
 
@@ -175,7 +181,8 @@ export default async function decorate(block) {
   } catch (e) {
     // eslint-disable-next-line no-console
     console.error('product-listing:', e);
-    block.append(el('p', { class: 'product-listing-message' }, 'Products could not be loaded.'));
+    const msg = 'Products could not be loaded.';
+    block.append(el('p', { class: 'product-listing-message' }, msg));
     return;
   }
 
@@ -187,39 +194,50 @@ export default async function decorate(block) {
   const categories = [...new Set(items.map((i) => i.category).filter(Boolean))]
     .sort(collator.compare);
   const state = {
-    q: '', category: '', sort: DEFAULT_SORT, page: 1, pageSize: config.pageSize,
+    q: '',
+    category: '',
+    sort: DEFAULT_SORT,
+    page: 1,
+    pageSize: config.pageSize,
   };
 
   // --- controls ---
   const searchId = `pl-search-${Math.random().toString(36).slice(2, 8)}`;
-  const search = el('input', {
-    id: searchId, type: 'search', placeholder: 'Search products…', autocomplete: 'off',
-  });
-  const toolbar = el('div', { class: 'product-listing-toolbar' },
-    el('div', { class: 'product-listing-field product-listing-search' },
-      el('label', { for: searchId }, 'Search'), search));
+  const searchProps = {
+    id: searchId,
+    type: 'search',
+    placeholder: 'Search products…',
+    autocomplete: 'off',
+  };
+  const search = el('input', searchProps);
+  const searchLabel = el('label', { for: searchId }, 'Search');
+  const searchField = el('div', { class: 'product-listing-field product-listing-search' });
+  searchField.append(searchLabel, search);
+  const toolbar = el('div', { class: 'product-listing-toolbar' });
+  toolbar.append(searchField);
 
   let categorySelect;
   if (!config.category && categories.length > 1) {
-    const cat = buildSelect(`${searchId}-cat`, 'Category', [
-      { value: '', text: 'All categories' },
-      ...categories.map((c) => ({ value: c, text: c })),
-    ]);
+    const catOptions = [{ value: '', text: 'All categories' }];
+    categories.forEach((c) => catOptions.push({ value: c, text: c }));
+    const cat = buildSelect(`${searchId}-cat`, 'Category', catOptions);
     categorySelect = cat.select;
     toolbar.append(cat.wrapper);
   }
 
-  const sortField = buildSelect(`${searchId}-sort`, 'Sort by',
-    SORTS.map((s) => ({ value: s.value, text: s.label })));
+  const sortOptions = SORTS.map((s) => ({ value: s.value, text: s.label }));
+  const sortField = buildSelect(`${searchId}-sort`, 'Sort by', sortOptions);
   toolbar.append(sortField.wrapper);
 
   const reset = el('button', { type: 'button', class: 'product-listing-reset' }, 'Clear filters');
   reset.hidden = true;
   toolbar.append(reset);
 
-  const status = el('p', { class: 'product-listing-status', role: 'status', 'aria-live': 'polite' });
+  const statusProps = { class: 'product-listing-status', role: 'status', 'aria-live': 'polite' };
+  const status = el('p', statusProps);
   const grid = el('ul', { class: 'product-listing-grid' });
-  const pagination = el('nav', { class: 'product-listing-pagination', 'aria-label': 'Pagination' });
+  const navProps = { class: 'product-listing-pagination', 'aria-label': 'Pagination' };
+  const pagination = el('nav', navProps);
   block.append(toolbar, status, grid, pagination);
 
   // --- filter + sort + paginate ---
@@ -274,9 +292,10 @@ export default async function decorate(block) {
   });
 
   reset.addEventListener('click', () => {
-    Object.assign(state, {
-      q: '', category: '', sort: DEFAULT_SORT, page: 1,
-    });
+    state.q = '';
+    state.category = '';
+    state.sort = DEFAULT_SORT;
+    state.page = 1;
     search.value = '';
     if (categorySelect) categorySelect.value = '';
     sortField.select.value = DEFAULT_SORT;
