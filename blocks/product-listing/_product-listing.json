@@ -35,7 +35,13 @@
         {
           "component": "number",
           "name": "limit",
-          "label": "Max items (optional)",
+          "label": "Max items (optional, 0 = all)",
+          "valueType": "number"
+        },
+        {
+          "component": "number",
+          "name": "pageSize",
+          "label": "Items per page (default 6)",
           "valueType": "number"
         }
       ]
