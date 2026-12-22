@@ -5,7 +5,6 @@
       "id": "github-repo",
       "title": "GitHub Repo",
       "environments": ["preview", "live"],
-	  //"url": "https://github.com/accenture-ue-training/eds-ue-training"
       "event": "github-repo"
     }
   ]
