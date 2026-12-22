@@ -58,6 +58,21 @@ async function loadFonts() {
 }
 
 /**
+ * Loads the custom Sidekick plugin handlers (tools/sidekick/sidekick.js).
+ */
+async function loadSidekick() {
+  const { default: init } = await import('../tools/sidekick/sidekick.js');
+  const sk = document.querySelector('aem-sidekick');
+  if (sk) {
+    init(sk);
+  } else {
+    document.addEventListener('sidekick-ready', () => {
+      init(document.querySelector('aem-sidekick'));
+    }, { once: true });
+  }
+}
+
+/**
  * Builds all synthetic blocks in a container element.
  * @param {Element} main The container element
  */
@@ -164,6 +179,7 @@ async function loadLazy(doc) {
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();
+  loadSidekick();
 }
 
 /**
