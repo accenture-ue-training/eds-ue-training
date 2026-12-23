@@ -1,5 +1,7 @@
 {
   "project": "EDS UE Training",
+  "editUrlLabel": "AEM Editor",
+  "editUrlPattern": "{{contentSourceUrl}}{{pathname}}?cmd=open",
   "plugins": [
     {
       "id": "github-repo",
