@@ -241,6 +241,12 @@
         "name": "pageSize",
         "label": "Items per page (default 6)",
         "valueType": "number"
+      },
+      {
+        "component": "text",
+        "name": "sheet",
+        "label": "Sheet (tab) name (default: products)",
+        "valueType": "string"
       }
     ]
   },

@@ -2,6 +2,7 @@ import { createOptimizedPicture } from '../../scripts/aem.js';
 
 const SITE_ROOT = '/content/eds-ue-training'; // adjust if your content root differs
 const PREVIEW_ORIGIN = 'https://main--eds-ue-training--accenture-ue-training.aem.page';
+const DEFAULT_SHEET_NAME = 'products'; // used when no sheet name is authored
 const DEFAULT_PAGE_SIZE = 6;
 const MAX_ROWS = 1000;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -40,7 +41,7 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Block rows follow the model field order: source, category, limit, pageSize */
+/** Block rows follow the model field order: source, category, limit, pageSize, sheet */
 function readConfig(block) {
   const rows = [...block.children];
   const text = (i) => (rows[i] ? rows[i].textContent.trim() : '');
@@ -52,6 +53,7 @@ function readConfig(block) {
     category: text(1),
     limit: Number.isNaN(limit) ? 0 : limit,
     pageSize: pageSize > 0 ? pageSize : DEFAULT_PAGE_SIZE,
+    sheet: text(4) || DEFAULT_SHEET_NAME,
   };
 }
 
@@ -66,11 +68,23 @@ function toJsonUrl(value) {
   return `${origin}${clean}.json?limit=${MAX_ROWS}`;
 }
 
-async function fetchRows(url) {
+/**
+ * Single-tab sheet: { data: [...] }
+ * Multi-tab sheet:  { ':type': 'multi-sheet', ':names': [...], products: { data: [...] }, ... }
+ */
+function getSheetRows(json, sheetName) {
+  if (Array.isArray(json.data)) return json.data;
+  const sheet = json[sheetName];
+  if (sheet && Array.isArray(sheet.data)) return sheet.data;
+  const available = (json[':names'] || []).join(', ') || 'none';
+  throw new Error(`Sheet "${sheetName}" not found. Available sheets: ${available}`);
+}
+
+async function fetchRows(url, sheetName) {
   const resp = await fetch(url);
   if (!resp.ok) throw new Error(`Failed to load ${url} (${resp.status})`);
   const json = await resp.json();
-  return (json.data || [])
+  return getSheetRows(json, sheetName)
     .map((row) => ({
       title: (row.title || '').trim(),
       description: (row.description || '').trim(),
@@ -177,7 +191,7 @@ export default async function decorate(block) {
 
   let items;
   try {
-    items = await fetchRows(toJsonUrl(config.source));
+    items = await fetchRows(toJsonUrl(config.source), config.sheet);
   } catch (e) {
     // eslint-disable-next-line no-console
     console.error('product-listing:', e);
