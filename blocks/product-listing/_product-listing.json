@@ -27,12 +27,6 @@
           "valueType": "string"
         },
         {
-          "component": "text",
-          "name": "category",
-          "label": "Pre-filter by category (optional)",
-          "valueType": "string"
-        },
-        {
           "component": "number",
           "name": "limit",
           "label": "Max items (optional, 0 = all)",

@@ -41,19 +41,18 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-/** Block rows follow the model field order: source, category, limit, pageSize, sheet */
+/** Block rows follow the model field order: source, limit, pageSize, sheet */
 function readConfig(block) {
   const rows = [...block.children];
   const text = (i) => (rows[i] ? rows[i].textContent.trim() : '');
   const link = rows[0] ? rows[0].querySelector('a') : null;
-  const pageSize = parseInt(text(3), 10);
-  const limit = parseInt(text(2), 10);
+  const limit = parseInt(text(1), 10);
+  const pageSize = parseInt(text(2), 10);
   return {
     source: link ? (link.getAttribute('href') || link.textContent.trim()) : text(0),
-    category: text(1),
     limit: Number.isNaN(limit) ? 0 : limit,
     pageSize: pageSize > 0 ? pageSize : DEFAULT_PAGE_SIZE,
-    sheet: text(4) || DEFAULT_SHEET_NAME,
+    sheet: text(3) || DEFAULT_SHEET_NAME,
   };
 }
 
@@ -62,6 +61,7 @@ function toJsonUrl(value) {
   const { pathname } = new URL(value, window.location.origin);
   const clean = pathname
     .replace(/\.(html|json)$/, '')
+    .replace(/\.hlx$/, '') // authored value may carry a .hlx suffix
     .replace(new RegExp(`^${SITE_ROOT}`), '');
   // Inside Universal Editor (author host) the sheet is read from the preview host
   const origin = window.location.hostname.includes('adobeaemcloud.com') ? PREVIEW_ORIGIN : '';
@@ -201,9 +201,6 @@ export default async function decorate(block) {
   }
 
   if (config.limit > 0) items = items.slice(0, config.limit);
-  if (config.category) {
-    items = items.filter((i) => i.category.toLowerCase() === config.category.toLowerCase());
-  }
 
   const categories = [...new Set(items.map((i) => i.category).filter(Boolean))]
     .sort(collator.compare);
@@ -231,7 +228,7 @@ export default async function decorate(block) {
   toolbar.append(searchField);
 
   let categorySelect;
-  if (!config.category && categories.length > 1) {
+  if (categories.length > 1) {
     const catOptions = [{ value: '', text: 'All categories' }];
     categories.forEach((c) => catOptions.push({ value: c, text: c }));
     const cat = buildSelect(`${searchId}-cat`, 'Category', catOptions);
